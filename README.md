@@ -15,6 +15,7 @@ Switch on the bike, open Tripper Pod in the app, grant Nearby devices access, sc
 - Pod navigation, compass and clock modes
 - Distinct built-in pod symbol previews for compass, low battery and no mobile data
 - Optional weather forecasts and media-session access
+- Experimental now-playing mode that tries the track’s remaining minutes on the pod; navigation takes priority
 
 The old call-overlay text probe showed the call icon. Arbitrary text, live music and weather rendering on the pod have not been verified. Switching to the native clock may cause a brief pod reconnect. Physical compatibility depends on the pod and phone. The app is independent of Royal Enfield.
 

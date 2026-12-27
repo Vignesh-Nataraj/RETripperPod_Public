@@ -24,6 +24,7 @@ import com.retripperpod.route.directionTo
 import com.retripperpod.ui.MainActivity
 import com.retripperpod.util.RideRuntime
 import com.retripperpod.util.CompassTracker
+import com.retripperpod.extras.MediaMonitor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,11 +93,12 @@ class PodConnectionService : Service() {
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         scope.launch {
-            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery) { fix, heading, battery ->
-                Triple(fix, heading, battery)
+            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery, MediaMonitor.state) { fix, heading, battery, media ->
+                Triple(fix, heading, battery) to media
             }
             combine(sensors, routes.state, pod.state, prefs.settings, ExternalNavigation.turn) { sensor, route, connection, settings, external ->
-                val (fix, heading, battery) = sensor
+                val (sensorValues, media) = sensor
+                val (fix, heading, battery) = sensorValues
                 val location = fix.location
                 val externalFrame = if (settings.externalNavigation && external != null &&
                     System.currentTimeMillis() - external.updated < 120000L)
@@ -122,6 +124,9 @@ class PodConnectionService : Service() {
                 } else null
                 val navigation = externalFrame ?: routeFrame
                 val compassFrame = heading?.let { PodNavigation.compassFrame(it, settings.nightPod) }
+                val mediaFrame = media?.takeIf { settings.mediaEnabled }
+                    ?.remainingMs(android.os.SystemClock.elapsedRealtime())
+                    ?.let { PodNavigation.mediaTimeFrame(it, settings.nightPod) }
                 val display = if (connection.phase != PodPhase.CONNECTED) null
                 else when (settings.podDisplayMode) {
                     PodDisplayMode.AUTO -> navigation ?: compassFrame
@@ -132,6 +137,8 @@ class PodConnectionService : Service() {
                     PodDisplayMode.CLOCK -> null
                     PodDisplayMode.PHONE_BATTERY -> if (battery != null && battery <= 20)
                         PodNavigation.lowBatteryFrame(settings.nightPod) else compassFrame
+                    // Never replace active navigation with a media preview.
+                    PodDisplayMode.MEDIA -> navigation ?: mediaFrame ?: compassFrame
                 }
                 settings.podDisplayMode.name to display
             }.collect { (mode, frame) -> pod.applyDisplay(frame, mode) }

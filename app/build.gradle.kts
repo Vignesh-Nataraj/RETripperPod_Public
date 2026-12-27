@@ -12,8 +12,8 @@ android {
         applicationId = "com.retripperpod"
         minSdk = 23
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.5.3"
+        versionCode = 14
+        versionName = "1.5.4"
         vectorDrawables {
             useSupportLibrary = true
         }

@@ -210,6 +210,7 @@ private fun PodGlyphPreview(manager: TripperBleManager) {
             TextButton(onClick = { send(PodNavigation.compassFrame(0f, settings.nightPod)) }, enabled = allowed) { Text("Compass sample · North") }
             TextButton(onClick = { send(PodNavigation.lowBatteryFrame(settings.nightPod)) }, enabled = allowed) { Text("Low battery symbol") }
             TextButton(onClick = { send(PodNavigation.noMobileDataFrame(settings.nightPod)) }, enabled = allowed) { Text("No mobile data symbol") }
+            TextButton(onClick = { send(PodNavigation.mediaTimeFrame(225000L, settings.nightPod)) }, enabled = allowed) { Text("Media time sample · 4 min") }
             TextButton(onClick = { manager.clearPreview(); message = "Preview stopped." }) { Text("Stop and restore display") }
             if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
         }
@@ -238,7 +239,11 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
                 PodDisplayMode.NAVIGATION -> "Show turn arrows from a route or enabled Maps/Waze notifications. Show the compass while no guidance is available."
                 PodDisplayMode.CLOCK -> "Let the pod show its native clock. After a screen was active, the pod may briefly disconnect and reconnect."
                 PodDisplayMode.PHONE_BATTERY -> "Show the low-battery symbol at 20% or below, otherwise show the compass. The symbol does not show a percentage."
+                PodDisplayMode.MEDIA -> "Experimental. Navigation takes priority. With media access enabled, try showing the track's remaining time in the pod's numeric field. Titles and music icons are not supported by the known protocol. Otherwise show the compass."
             }, style = MaterialTheme.typography.bodySmall)
+            if (settings.podDisplayMode == PodDisplayMode.MEDIA) {
+                TextButton(onClick = onSettings) { Text("Enable media access in Settings") }
+            }
             Text("Route display details", style = MaterialTheme.typography.titleMedium)
             PodDetail.values().forEach { detail ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

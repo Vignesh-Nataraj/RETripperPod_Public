@@ -1,0 +1,74 @@
+<resources>
+    <string name="app_name">RETripperPod</string>
+
+    <!-- Welcome Screen -->
+    <string name="welcome_title">Welcome Rider</string>
+    <string name="welcome_subtitle">Classic 350 Reborn • Chrome Red</string>
+    <string name="welcome_bike_purchase">Set your purchase date</string>
+    <string name="welcome_start_ride">Start Ride</string>
+    <string name="welcome_change_image">Change Bike Image</string>
+    <string name="welcome_image_picker">Select Bike Image</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Dashboard</string>
+    <string name="speed_unit_kmh">km/h</string>
+    <string name="speed_unit_mph">mph</string>
+    <string name="odometer">Odometer</string>
+    <string name="trip_a">Trip A</string>
+    <string name="trip_b">Trip B</string>
+    <string name="gps_signal">GPS Signal</string>
+    <string name="gps_acquiring">Acquiring…</string>
+    <string name="gps_weak">Weak</string>
+    <string name="gps_good">Good</string>
+    <string name="gps_excellent">Excellent</string>
+    <string name="gps_unavailable">GPS Unavailable</string>
+    <string name="reset_trip">Reset Trip</string>
+    <string name="reset_trip_a">Reset Trip A</string>
+    <string name="reset_trip_b">Reset Trip B</string>
+
+    <!-- Fuel -->
+    <string name="fuel_title">Fuel Efficiency</string>
+    <string name="fuel_log">Fuel Log</string>
+    <string name="add_refuel">Add Refuel Entry</string>
+    <string name="liters">Liters</string>
+    <string name="gallons">Gallons</string>
+    <string name="odometer_at_refuel">Odometer Reading</string>
+    <string name="fuel_cost">Cost</string>
+    <string name="date">Date</string>
+    <string name="save_entry">Save Entry</string>
+    <string name="avg_economy">Avg Economy</string>
+    <string name="instant_economy">Instant Economy</string>
+    <string name="distance_to_empty">Distance to Empty</string>
+    <string name="fuel_economy_unit_kmpl">km/l</string>
+    <string name="fuel_economy_unit_mpg">mpg</string>
+    <string name="no_entries">No fuel entries yet</string>
+    <string name="total_fuel_spent">Total Fuel Spent</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="units">Units</string>
+    <string name="speed_units">Speed Units</string>
+    <string name="distance_units">Distance Units</string>
+    <string name="fuel_units">Fuel Economy Units</string>
+    <string name="battery_optimization">Battery Optimization</string>
+    <string name="about">About</string>
+    <string name="app_version">Version 1.0.0</string>
+    <string name="bike_model">Classic 350 Reborn Chrome Red</string>
+    <string name="purchase_date"></string>
+
+    <!-- Common -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="ok">OK</string>
+    <string name="error">Error</string>
+    <string name="location_permission_denied">Location permission required for speed and distance tracking</string>
+    <string name="permission_rationale">RETripperPod needs location access to show your speed, distance, and trip data.</string>
+    <string name="grant_permission">Grant Permission</string>
+
+</resources>

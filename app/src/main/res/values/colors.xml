@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chrome Red accent -->
+    <color name="chrome_red">#D32F2F</color>
+    <color name="chrome_red_dark">#B71C1C</color>
+    <color name="chrome_red_light">#FF5252</color>
+
+    <!-- Neutral grays for dashboard -->
+    <color name="dashboard_bg">#F5F5F5</color>
+    <color name="dashboard_bg_dark">#121212</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="card_bg_dark">#1E1E1E</color>
+
+    <color name="text_primary">#FF000000</color>
+    <color name="text_primary_dark">#FFFFFFFF</color>
+    <color name="text_secondary">#FF757575</color>
+    <color name="text_secondary_dark">#FF9E9E9E</color>
+
+    <color name="gps_good">#FF4CAF50</color>
+    <color name="gps_weak">#FFFF9800</color>
+    <color name="gps_bad">#FFF44336</color>
+
+    <color name="fuel_efficient">#FF4CAF50</color>
+    <color name="fuel_average">#FFFF9800</color>
+    <color name="fuel_poor">#FFF44336</color>
+
+</resources>

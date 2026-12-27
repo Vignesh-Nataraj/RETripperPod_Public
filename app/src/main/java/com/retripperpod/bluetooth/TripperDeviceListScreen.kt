@@ -239,7 +239,7 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
                 PodDisplayMode.NAVIGATION -> "Show turn arrows from a route or enabled Maps/Waze notifications. Show the compass while no guidance is available."
                 PodDisplayMode.CLOCK -> "Let the pod show its native clock. After a screen was active, the pod may briefly disconnect and reconnect."
                 PodDisplayMode.PHONE_BATTERY -> "Show the low-battery symbol at 20% or below, otherwise show the compass. The symbol does not show a percentage."
-                PodDisplayMode.MEDIA -> "Experimental. Navigation takes priority. With media access enabled, try showing the track's remaining time in the pod's numeric field. Titles and music icons are not supported by the known protocol. Otherwise show the compass."
+                PodDisplayMode.MEDIA -> "Experimental. Sends a rolling four-character portion of the track and artist in reserved screen bytes. The pod may ignore them. Navigation takes priority, then the compass if playback is unavailable."
             }, style = MaterialTheme.typography.bodySmall)
             if (settings.podDisplayMode == PodDisplayMode.MEDIA) {
                 TextButton(onClick = onSettings) { Text("Enable media access in Settings") }

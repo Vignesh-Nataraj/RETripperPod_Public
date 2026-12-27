@@ -28,6 +28,9 @@ import com.retripperpod.extras.MediaMonitor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** The service owns the live GATT link even when the activity is in the background. */
 object PodSession {
@@ -92,12 +95,31 @@ class PodConnectionService : Service() {
         compass.acquire()
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
+        val scrollStep = MutableStateFlow(0)
         scope.launch {
-            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery, MediaMonitor.state) { fix, heading, battery, media ->
-                Triple(fix, heading, battery) to media
+            combine(
+                prefs.settings.map { it.podDisplayMode == PodDisplayMode.MEDIA && it.mediaEnabled }.distinctUntilChanged(),
+                MediaMonitor.state.map { it?.takeIf { info -> info.playing }?.let { info -> info.title to info.artist } }.distinctUntilChanged(),
+                pod.state.map { it.phase == PodPhase.CONNECTED }.distinctUntilChanged()
+            ) { enabled, track, connected -> Triple(enabled, track, connected) }
+                .distinctUntilChanged().collectLatest { (enabled, track, connected) ->
+                    scrollStep.value = 0
+                    if (enabled && track != null && connected) {
+                        var step = 0
+                        while (isActive) {
+                            scrollStep.value = step++
+                            delay(1400)
+                        }
+                    }
+                }
+        }
+        scope.launch {
+            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery, MediaMonitor.state, scrollStep) { fix, heading, battery, media, step ->
+                (Triple(fix, heading, battery) to media) to step
             }
             combine(sensors, routes.state, pod.state, prefs.settings, ExternalNavigation.turn) { sensor, route, connection, settings, external ->
-                val (sensorValues, media) = sensor
+                val (sensorAndMedia, step) = sensor
+                val (sensorValues, media) = sensorAndMedia
                 val (fix, heading, battery) = sensorValues
                 val location = fix.location
                 val externalFrame = if (settings.externalNavigation && external != null &&
@@ -124,9 +146,8 @@ class PodConnectionService : Service() {
                 } else null
                 val navigation = externalFrame ?: routeFrame
                 val compassFrame = heading?.let { PodNavigation.compassFrame(it, settings.nightPod) }
-                val mediaFrame = media?.takeIf { settings.mediaEnabled }
-                    ?.remainingMs(android.os.SystemClock.elapsedRealtime())
-                    ?.let { PodNavigation.mediaTimeFrame(it, settings.nightPod) }
+                val mediaFrame = media?.takeIf { settings.mediaEnabled && it.playing }
+                    ?.let { PodNavigation.mediaTextProbeFrame(it.title, it.artist, step, settings.nightPod) }
                 val display = if (connection.phase != PodPhase.CONNECTED) null
                 else when (settings.podDisplayMode) {
                     PodDisplayMode.AUTO -> navigation ?: compassFrame

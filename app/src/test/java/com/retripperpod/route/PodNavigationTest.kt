@@ -8,6 +8,16 @@ import org.junit.Test
 class PodNavigationTest {
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02X".format(it.toInt() and 255) }
 
+    @Test fun experimentalTextProbeScrollsFourAsciiBytesAndChecksums() {
+        val frame = PodNavigation.mediaTextProbeFrame("Hello", "Artist", 4, false)!!
+        assertEquals("Hell", String(frame.copyOfRange(14, 18), Charsets.US_ASCII))
+        val next = PodNavigation.mediaTextProbeFrame("Hello", "Artist", 5, false)!!
+        assertEquals("ello", String(next.copyOfRange(14, 18), Charsets.US_ASCII))
+        assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
+            ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
+        assertNull(PodNavigation.mediaTextProbeFrame("", "", 0, false))
+    }
+
     @Test fun experimentalMediaTimeUsesBlankIconAndRemainingTime() {
         val frame = PodNavigation.mediaTimeFrame(3720000L, true)!!
         assertEquals(0xff, frame[2].toInt() and 255)

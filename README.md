@@ -21,6 +21,10 @@ The old call-overlay text probe showed the call icon. The scrolling text probe i
 
 Weather requests use rounded coordinates with Open-Meteo when enabled. Media and external navigation require Android notification access. Keep the phone and pod interaction hands-free while riding.
 
+## Physical test results
+
+The rider confirmed compass mode on a physical Tripper Pod. A short recording shows the direction changing between NE, E, N, NW and W. Calibrated accuracy and long-duration stability remain unverified. The scrolling-title experiment still needs a physical test.
+
 ## Build
 
 Use JDK 17 and Android SDK 34. Open this repository in Android Studio, or run `./gradlew :app:assembleDebug :app:testDebugUnitTest`. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.

@@ -24,13 +24,9 @@ import com.retripperpod.route.directionTo
 import com.retripperpod.ui.MainActivity
 import com.retripperpod.util.RideRuntime
 import com.retripperpod.util.CompassTracker
-import com.retripperpod.extras.MediaMonitor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /** The service owns the live GATT link even when the activity is in the background. */
 object PodSession {
@@ -95,32 +91,12 @@ class PodConnectionService : Service() {
         compass.acquire()
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
-        val scrollStep = MutableStateFlow(0)
         scope.launch {
-            combine(
-                prefs.settings.map { it.podDisplayMode == PodDisplayMode.MEDIA && it.mediaEnabled }.distinctUntilChanged(),
-                MediaMonitor.state.map { it?.takeIf { info -> info.playing }?.let { info -> info.title to info.artist } }.distinctUntilChanged(),
-                pod.state.map { it.phase == PodPhase.CONNECTED }.distinctUntilChanged()
-            ) { enabled, track, connected -> Triple(enabled, track, connected) }
-                .distinctUntilChanged().collectLatest { (enabled, track, connected) ->
-                    scrollStep.value = 0
-                    if (enabled && track != null && connected) {
-                        var step = 0
-                        while (isActive) {
-                            scrollStep.value = step++
-                            delay(1400)
-                        }
-                    }
-                }
-        }
-        scope.launch {
-            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery, MediaMonitor.state, scrollStep) { fix, heading, battery, media, step ->
-                (Triple(fix, heading, battery) to media) to step
+            val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery) { fix, heading, battery ->
+                Triple(fix, heading, battery)
             }
             combine(sensors, routes.state, pod.state, prefs.settings, ExternalNavigation.turn) { sensor, route, connection, settings, external ->
-                val (sensorAndMedia, step) = sensor
-                val (sensorValues, media) = sensorAndMedia
-                val (fix, heading, battery) = sensorValues
+                val (fix, heading, battery) = sensor
                 val location = fix.location
                 val externalFrame = if (settings.externalNavigation && external != null &&
                     System.currentTimeMillis() - external.updated < 120000L)
@@ -146,8 +122,6 @@ class PodConnectionService : Service() {
                 } else null
                 val navigation = externalFrame ?: routeFrame
                 val compassFrame = heading?.let { PodNavigation.compassFrame(it, settings.nightPod) }
-                val mediaFrame = media?.takeIf { settings.mediaEnabled && it.playing }
-                    ?.let { PodNavigation.mediaTextProbeFrame(it.title, it.artist, step, settings.nightPod) }
                 val display = if (connection.phase != PodPhase.CONNECTED) null
                 else when (settings.podDisplayMode) {
                     PodDisplayMode.AUTO -> navigation ?: compassFrame
@@ -158,8 +132,8 @@ class PodConnectionService : Service() {
                     PodDisplayMode.CLOCK -> null
                     PodDisplayMode.PHONE_BATTERY -> if (battery != null && battery <= 20)
                         PodNavigation.lowBatteryFrame(settings.nightPod) else compassFrame
-                    // Never replace active navigation with a media preview.
-                    PodDisplayMode.MEDIA -> navigation ?: mediaFrame ?: compassFrame
+                    // The tested text probe produced a blank screen. Preserve useful guidance.
+                    PodDisplayMode.MEDIA -> navigation ?: compassFrame
                 }
                 settings.podDisplayMode.name to display
             }.collect { (mode, frame) -> pod.applyDisplay(frame, mode) }

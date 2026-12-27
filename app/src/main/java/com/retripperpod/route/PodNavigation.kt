@@ -8,34 +8,6 @@ import kotlin.math.roundToInt
 
 /** Tripper's 20-byte navigation frame. Only known maneuver IDs are emitted. */
 object PodNavigation {
-    /** Unverified text probe. Bytes 14–17 are reserved in the known screen format.
-     * A pod may ignore them entirely. Keep the normal screen opcode and CRC. */
-    fun mediaTextProbeFrame(title: String, artist: String, step: Int, night: Boolean): ByteArray? {
-        val text = listOf(title.trim(), artist.trim()).filter { it.isNotEmpty() }.joinToString(" - ")
-        val ascii = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD)
-            .filter { it in ' '..'~' }.take(120)
-        if (ascii.isBlank()) return null
-        val cycle = "    $ascii    "
-        val start = ((step % cycle.length) + cycle.length) % cycle.length
-        val frame = statusFrame(0xff, night)
-        for (i in 0 until 4) frame[14 + i] = cycle[(start + i) % cycle.length].code.toByte()
-        val crc = TripperBleManager.crc16(frame.copyOfRange(0, 18))
-        frame[18] = (crc shr 8).toByte(); frame[19] = crc.toByte()
-        return frame
-    }
-    /** Experimental use of the pod's time-remaining field with a blank maneuver.
-     * The firmware may ignore the blank screen or interpret the time differently. */
-    fun mediaTimeFrame(remainingMs: Long, night: Boolean): ByteArray? {
-        if (remainingMs < 0 || remainingMs > 99L * 60 * 60 * 1000) return null
-        val minutes = ((remainingMs + 59999) / 60000).toInt()
-        val frame = statusFrame(0xff, night)
-        frame[11] = (minutes / 60).toByte()
-        frame[12] = (minutes % 60).toByte()
-        frame[13] = 0
-        val crc = TripperBleManager.crc16(frame.copyOfRange(0, 18))
-        frame[18] = (crc shr 8).toByte(); frame[19] = crc.toByte()
-        return frame
-    }
     /** The pod's low-battery glyph. Used only for an explicitly selected phone alert. */
     fun lowBatteryFrame(night: Boolean): ByteArray = statusFrame(0x44, night)
     /** The pod's built-in no-mobile-data glyph. */

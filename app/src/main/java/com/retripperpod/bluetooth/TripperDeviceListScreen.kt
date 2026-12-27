@@ -242,7 +242,11 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
             }, style = MaterialTheme.typography.bodySmall)
             if (settings.podDisplayMode == PodDisplayMode.MEDIA) {
                 val media by com.retripperpod.extras.MediaMonitor.state.collectAsState()
-                Text(if (settings.mediaEnabled && media?.playing == true) "Playback detected on phone." else "No active playback detected or media access is disabled.",
+                val track = media?.takeIf { settings.mediaEnabled && it.playing }
+                if (track != null) {
+                    Text("Phone playback · ${track.title}", style = MaterialTheme.typography.titleMedium)
+                    if (track.artist.isNotBlank()) Text(track.artist, style = MaterialTheme.typography.bodySmall)
+                } else Text("No active playback detected or media access is disabled.",
                     style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onSettings) { Text("Media access settings") }
             }

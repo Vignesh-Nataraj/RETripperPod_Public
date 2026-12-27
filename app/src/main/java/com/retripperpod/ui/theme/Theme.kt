@@ -8,6 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFFF5252),
@@ -80,9 +81,14 @@ fun RETripperPodTheme(
         onPrimaryContainer = Color.White,
         secondaryContainer = if (darkTheme) palette.panel else lightAccent,
         onSecondaryContainer = Color.White,
-        background = if (darkTheme) palette.gauge else base.background,
-        surface = if (darkTheme) palette.panel else base.surface,
-        surfaceContainer = if (darkTheme) palette.panel else base.surfaceContainer
+        background = if (darkTheme) palette.gauge else lerp(base.background, lightAccent, .06f),
+        surface = if (darkTheme) palette.panel else lerp(base.surface, lightAccent, .04f),
+        surfaceContainerLowest = if (darkTheme) palette.gauge else base.surfaceContainerLowest,
+        surfaceContainerLow = if (darkTheme) palette.gauge else lerp(base.surfaceContainerLow, lightAccent, .05f),
+        surfaceContainer = if (darkTheme) palette.panel else lerp(base.surfaceContainer, lightAccent, .07f),
+        surfaceContainerHigh = if (darkTheme) lerp(palette.panel, Color.White, .07f) else lerp(base.surfaceContainerHigh, lightAccent, .07f),
+        surfaceContainerHighest = if (darkTheme) lerp(palette.panel, Color.White, .12f) else lerp(base.surfaceContainerHighest, lightAccent, .07f),
+        onSurfaceVariant = if (darkTheme) Color(0xFFD6DCE6) else Color(0xFF42454D)
     )
     SideEffect {
         // Update status bar color to match theme

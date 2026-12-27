@@ -230,11 +230,11 @@ private fun RidePage(owner: String, bike: String, photo: String?, settings: Ride
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = CockpitStyles.palette(settings.cockpitTheme).gauge)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (!fix.running) "RIDE DASHBOARD" else if (fix.location == null) "ACQUIRING GPS" else "GPS ACTIVE",
+                Text("${settings.cockpitTheme.uppercase()} · " + if (!fix.running) "RIDE DASHBOARD" else if (fix.location == null) "ACQUIRING GPS" else "GPS ACTIVE",
                     color = CockpitStyles.palette(settings.cockpitTheme).secondary, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                 Box(Modifier.size(if (settings.compactGauge) 150.dp else 210.dp), contentAlignment = Alignment.Center) {
                     val speed = fix.speedKmh?.let { if (settings.mph) it * 0.621371f else it }
-                    if (settings.animatedScene) DashboardScene(if (settings.cockpitTheme == "Classic") settings.sceneStyle else settings.cockpitTheme, fix.speedKmh)
+                    if (settings.animatedScene) DashboardScene(settings.sceneStyle, fix.speedKmh, settings.cockpitTheme)
                     CockpitGauge(settings.cockpitTheme, speed, settings.mph)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(speed?.roundToInt()?.toString() ?: "—", color = Color.White, fontSize = if (settings.compactGauge) 40.sp else 58.sp, fontWeight = FontWeight.Bold)
@@ -531,7 +531,7 @@ private fun SettingsPage(settings: RiderSettings, onSave: (RiderSettings) -> Uni
                 Switch(checked = settings.animatedScene, onCheckedChange = { onSave(settings.copy(animatedScene = it)) })
             }
             if (settings.animatedScene) {
-                Text("Dashboard scene")
+                Text("Dashboard scene color")
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Ember", "Ocean", "Midnight").forEach { scene ->
                         OutlinedButton(onClick = { onSave(settings.copy(sceneStyle = scene)) },

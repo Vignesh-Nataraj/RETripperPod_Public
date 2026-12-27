@@ -1,6 +1,7 @@
 package com.retripperpod.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,7 +14,17 @@ import com.retripperpod.ui.theme.CockpitStyles
 internal fun DashboardSettings(settings: RiderSettings, onSave: (RiderSettings) -> Unit) {
     Panel {
         Text("Cockpit theme", style = MaterialTheme.typography.titleLarge)
-        Text("Original instrument graphics inspired by each style.")
+        Text("Changes the ride gauge, dashboard card and app accent. Pod night mode is a separate setting.")
+        val palette = CockpitStyles.palette(settings.cockpitTheme)
+        Surface(color = palette.gauge, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.foundation.layout.Box(Modifier.size(18.dp).background(palette.accent,
+                    androidx.compose.foundation.shape.CircleShape))
+                Text("Selected · ${settings.cockpitTheme}", color = androidx.compose.ui.graphics.Color.White)
+            }
+        }
         CockpitStyles.names.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { name ->

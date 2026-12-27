@@ -85,7 +85,7 @@ internal fun CompassWidget() {
 
 /** Low-rate decorative scene, paused when the dashboard is off screen. */
 @Composable
-internal fun DashboardScene(style: String, speedKmh: Float?) {
+internal fun DashboardScene(style: String, speedKmh: Float?, cockpitTheme: String = "Classic") {
     val started = screenStarted()
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(started, speedKmh) {
@@ -97,16 +97,13 @@ internal fun DashboardScene(style: String, speedKmh: Float?) {
     val accent = when (style) {
         "Ocean" -> Color(0xFF37B9DE)
         "Midnight" -> Color(0xFF9C84EF)
-        "Iron Man" -> Color(0xFFFFBE55)
-        "Batman" -> Color(0xFFFFCE45)
-        "Optimus" -> Color(0xFF75ADFF)
         else -> Color(0xFFFF5E48)
     }
     Canvas(Modifier.fillMaxSize().padding(14.dp)) {
         val horizon = size.height * .57f
         val phase = tick / 1000f
         val faint = accent.copy(alpha = .22f)
-        when (style) {
+        when (cockpitTheme) {
             "Iron Man" -> {
                 for (i in 0 until 3) {
                     val r = size.minDimension * (.22f + i * .07f)

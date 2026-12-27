@@ -257,7 +257,7 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
                 PodDisplayMode.NAVIGATION -> "Show turn arrows from a route or enabled Maps/Waze notifications. Show the compass while no guidance is available."
                 PodDisplayMode.CLOCK -> "Let the pod show its native clock. After a screen was active, the pod may briefly disconnect and reconnect."
                 PodDisplayMode.PHONE_BATTERY -> "Show the low-battery symbol at 20% or below, otherwise show the compass. The symbol does not show a percentage."
-                PodDisplayMode.MEDIA -> "The scrolling text test produced a blank pod screen. This mode now keeps navigation or compass visible. Track titles cannot currently be rendered on the pod."
+                PodDisplayMode.MEDIA -> "Experimental: shows a generic symbol and remaining track time using the pod's numeric field. Active navigation takes priority. Track titles cannot currently be rendered on the pod."
             }, style = MaterialTheme.typography.bodySmall)
             if (settings.podDisplayMode == PodDisplayMode.MEDIA) {
                 val media by com.retripperpod.extras.MediaMonitor.state.collectAsState()

@@ -68,6 +68,24 @@ object PodNavigation {
         result[18] = (crc shr 8).toByte(); result[19] = crc.toByte()
         return result
     }
+    /** Experimental media time using the pod's numeric time-remaining field.
+     * The pod renders a generic maneuver symbol; this cannot encode a title. */
+    fun mediaTimeFrame(remainingMs: Long, night: Boolean): ByteArray? {
+        if (remainingMs <= 0 || remainingMs > 99L * 60 * 60 * 1000) return null
+        val minutes = ((remainingMs + 59999) / 60000).toInt()
+        val frame = TripperBleManager.frame(0x10, 0x11, 0x3c)
+        frame[5] = 4
+        frame[6] = if (night) 0x41 else 0x40
+        for (i in 7..9) frame[i] = 0xff.toByte()
+        frame[10] = 0x41
+        frame[11] = (minutes / 60).toByte()
+        frame[12] = (minutes % 60).toByte()
+        frame[13] = 0
+        val crc = TripperBleManager.crc16(frame.copyOfRange(0, 18))
+        frame[18] = (crc shr 8).toByte()
+        frame[19] = crc.toByte()
+        return frame
+    }
     /** Eight directions supported by the Tripper compass screen. */
     fun compassFrame(heading: Float, night: Boolean): ByteArray? {
         if (!heading.isFinite()) return null

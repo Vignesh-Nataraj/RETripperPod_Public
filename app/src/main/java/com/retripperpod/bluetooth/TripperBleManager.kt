@@ -44,7 +44,7 @@ class TripperBleManager(context: Context) {
             if (!awaitingWrite && writes.isEmpty()) {
                 val nav = lastNavigation
                 if (callAlert) {
-                    if (++callTicks >= 2) { callTicks = 0; enqueue(frame(0x30)) }
+                    if (++callTicks >= 2) { callTicks = 0; enqueue(frame(0x40, 0x05)) }
                 } else if (nav != null) enqueue(nav)
                 else if (++idleTicks >= 2) {
                     idleTicks = 0
@@ -405,10 +405,13 @@ class TripperBleManager(context: Context) {
         if (active) {
             val pending = writes.iterator()
             while (pending.hasNext()) if (pending.next().firstOrNull() == 0x10.toByte()) pending.remove()
-            enqueue(frame(0x30))
+            enqueue(frame(0x40, 0x05))
         } else {
             val pending = writes.iterator()
-            while (pending.hasNext()) if (pending.next().firstOrNull() == 0x30.toByte()) pending.remove()
+            while (pending.hasNext()) {
+                val packet = pending.next()
+                if (packet.size >= 2 && packet[0] == 0x40.toByte() && packet[1] == 0x05.toByte()) pending.remove()
+            }
             lastNavigation = null
             renderDisplay()
         }

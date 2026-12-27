@@ -24,7 +24,7 @@ class PodNavigationTest {
         assertEquals("21010000000000000000000000000000000050A7", hex(TripperBleManager.frame(0x21, 0x01)))
         assertEquals("2100000000000000000000000000000000004045", hex(TripperBleManager.frame(0x21, 0x00)))
         assertEquals("03000000000000000000000000000000000045D9", hex(TripperBleManager.frame(0x03)))
-        assertEquals("300000000000000000000000000000000000428B", hex(TripperBleManager.frame(0x30)))
+        assertEquals("400500000000000000000000000000000000ED5E", hex(TripperBleManager.frame(0x40, 0x05)))
     }
 
     @Test fun leftTurnEncodesDistanceThemeAndArrival() {
@@ -38,6 +38,19 @@ class PodNavigationTest {
         assertEquals(32, frame[12].toInt() and 255)
         assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
             ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
+    }
+
+    @Test fun mediaTimeUsesNumericFieldsAndRejectsInvalidDurations() {
+        val frame = PodNavigation.mediaTimeFrame(3_661_000L, true)!!
+        assertEquals(0x3c, frame[2].toInt() and 255)
+        assertEquals(0x41, frame[6].toInt() and 255)
+        assertEquals(1, frame[11].toInt() and 255)
+        assertEquals(2, frame[12].toInt() and 255)
+        assertEquals(0, frame[13].toInt() and 255)
+        assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
+            ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
+        assertNull(PodNavigation.mediaTimeFrame(0, false))
+        assertNull(PodNavigation.mediaTimeFrame(Long.MAX_VALUE, false))
     }
 
     @Test fun unsupportedManeuversDoNotInventPodIcons() {

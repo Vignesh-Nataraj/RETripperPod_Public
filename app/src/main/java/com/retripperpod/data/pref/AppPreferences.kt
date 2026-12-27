@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class PodDisplayMode(val label: String) {
     AUTO("Automatic"), COMPASS("Compass"), NAVIGATION("Navigation"), CLOCK("Clock / idle"),
-    PHONE_BATTERY("Phone battery alert"), MEDIA("Now playing · text unavailable");
+    PHONE_BATTERY("Phone battery alert"), MEDIA("Media time · experimental");
     companion object {
         fun fromName(name: String?) = values().find { it.name == name } ?: AUTO
     }

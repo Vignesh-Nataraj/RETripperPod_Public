@@ -15,11 +15,13 @@ Switch on the bike, open Tripper Pod in the app, grant Nearby devices access, sc
 - Pod navigation, compass and clock modes
 - Distinct built-in pod symbol previews for compass, low battery and no mobile data
 - Optional weather forecasts and media-session access
+- Optional incoming cellular-call icon, using Android Phone permission
+- Pod day/night mode is separate from the phone cockpit theme
 - Now-playing mode preserves navigation or compass while pod text rendering is unavailable
 
 The call-overlay text probe showed the call icon, and the scrolling-title probe produced a blank screen on the tested pod. Both probes were removed. Arbitrary text, live music and weather rendering on the pod remain unverified. Switching to the native clock may cause a brief pod reconnect. Physical compatibility depends on the pod and phone. The app is independent of Royal Enfield.
 
-Weather requests use rounded coordinates with Open-Meteo when enabled. Media and external navigation require Android notification access. Keep the phone and pod interaction hands-free while riding.
+Weather requests use rounded coordinates with Open-Meteo when enabled. Media and external navigation require Android notification access. To test incoming calls, enable Incoming cellular call icon under Pod display and grant Phone permission. The app reads call state only and does not use phone numbers. Internet calls may not be detected. Call overlay behavior still needs a physical pod test. Keep the phone and pod interaction hands-free while riding.
 
 ## Physical test results
 

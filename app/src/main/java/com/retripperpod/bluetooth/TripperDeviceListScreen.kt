@@ -221,9 +221,28 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { AppPreferences.getInstance(context) }
     val settings by prefs.settings.collectAsState()
+    val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        prefs.save(prefs.settings.value.copy(callAlerts = granted))
+    }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Pod display", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Incoming cellular call icon", Modifier.weight(1f))
+                Switch(settings.callAlerts, { enabled ->
+                    if (enabled && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED)
+                        callPermission.launch(Manifest.permission.READ_PHONE_STATE)
+                    else prefs.save(settings.copy(callAlerts = enabled))
+                })
+            }
+            Text("Requires Phone permission. Shows an icon while ringing. Internet calls may not be detected.",
+                style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Pod night mode", Modifier.weight(1f))
+                Switch(settings.nightPod, { prefs.save(settings.copy(nightPod = it)) })
+            }
+            Text("The pod supports day and night colors. Cockpit themes change the phone dashboard.",
+                style = MaterialTheme.typography.bodySmall)
             PodDisplayMode.values().forEach { mode ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     RadioButton(selected = settings.podDisplayMode == mode, onClick = {

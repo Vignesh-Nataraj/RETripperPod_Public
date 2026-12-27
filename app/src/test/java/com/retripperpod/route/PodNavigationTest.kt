@@ -24,6 +24,7 @@ class PodNavigationTest {
         assertEquals("21010000000000000000000000000000000050A7", hex(TripperBleManager.frame(0x21, 0x01)))
         assertEquals("2100000000000000000000000000000000004045", hex(TripperBleManager.frame(0x21, 0x00)))
         assertEquals("03000000000000000000000000000000000045D9", hex(TripperBleManager.frame(0x03)))
+        assertEquals("300000000000000000000000000000000000428B", hex(TripperBleManager.frame(0x30)))
     }
 
     @Test fun leftTurnEncodesDistanceThemeAndArrival() {
@@ -54,6 +55,8 @@ class PodNavigationTest {
             assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
                 ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
         }
+        assertEquals(96, PodNavigation.compassFrame(315f, false)!![14].toInt() and 255)
+        assertEquals(96, PodNavigation.compassFrame(-45f, false)!![14].toInt() and 255)
         assertNull(PodNavigation.compassFrame(Float.NaN, false))
         assertEquals(16, PodNavigation.compassFrame(360f, false)!![14].toInt() and 255)
     }

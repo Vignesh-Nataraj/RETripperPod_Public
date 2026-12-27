@@ -43,7 +43,9 @@ class TripperBleManager(context: Context) {
             // seconds when no screen is active.
             if (!awaitingWrite && writes.isEmpty()) {
                 val nav = lastNavigation
-                if (nav != null) enqueue(nav)
+                if (callAlert) {
+                    if (++callTicks >= 2) { callTicks = 0; enqueue(frame(0x30)) }
+                } else if (nav != null) enqueue(nav)
                 else if (++idleTicks >= 2) {
                     idleTicks = 0
                     enqueue(frame(0x03))
@@ -54,6 +56,8 @@ class TripperBleManager(context: Context) {
     }
     private var idleTicks = 0
     private var clockMode = false
+    private var callAlert = false
+    private var callTicks = 0
     private val diagnostics = ArrayDeque<String>()
     private fun record(message: String) {
         Log.d("RETripperBLE", message)
@@ -114,6 +118,8 @@ class TripperBleManager(context: Context) {
         handler.removeCallbacks(endPreview)
         idleTicks = 0
         clockMode = false
+        callAlert = false
+        callTicks = 0
         writes.clear()
         awaitingWrite = false
         characteristic = null
@@ -390,8 +396,25 @@ class TripperBleManager(context: Context) {
         }
         if (!previewActive) renderDisplay()
     }
+    /** Reference call overlay command. Restore the latest desired screen when ringing stops. */
+    fun setCallAlert(active: Boolean) {
+        if (mutableState.value.phase != PodPhase.CONNECTED || callAlert == active) return
+        callAlert = active
+        callTicks = 0
+        record("Pod call alert=$active")
+        if (active) {
+            val pending = writes.iterator()
+            while (pending.hasNext()) if (pending.next().firstOrNull() == 0x10.toByte()) pending.remove()
+            enqueue(frame(0x30))
+        } else {
+            val pending = writes.iterator()
+            while (pending.hasNext()) if (pending.next().firstOrNull() == 0x30.toByte()) pending.remove()
+            lastNavigation = null
+            renderDisplay()
+        }
+    }
     private fun renderDisplay() {
-        if (mutableState.value.phase != PodPhase.CONNECTED) return
+        if (mutableState.value.phase != PodPhase.CONNECTED || callAlert) return
         val frame = desiredDisplay
         if (frame == null) setClockMode(true)
         else {
@@ -400,7 +423,7 @@ class TripperBleManager(context: Context) {
         }
     }
     fun sendPreview(bytes: ByteArray): Boolean {
-        if (mutableState.value.phase != PodPhase.CONNECTED || bytes.size != 20) return false
+        if (mutableState.value.phase != PodPhase.CONNECTED || callAlert || bytes.size != 20) return false
         previewActive = true
         setClockMode(false)
         sendNavigation(bytes)

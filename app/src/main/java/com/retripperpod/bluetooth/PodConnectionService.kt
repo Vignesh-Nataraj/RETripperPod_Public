@@ -11,6 +11,9 @@ import android.content.BroadcastReceiver
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.telephony.TelephonyManager
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.retripperpod.R
@@ -55,6 +58,13 @@ class PodConnectionService : Service() {
     private var stableJob: Job? = null
     private var retryCount = 0
     private val phoneBattery = MutableStateFlow<Int?>(null)
+    private val ringing = MutableStateFlow(false)
+    private val phoneReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+            ringing.value = intent.getStringExtra(TelephonyManager.EXTRA_STATE) == TelephonyManager.EXTRA_STATE_RINGING
+        }
+    }
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != Intent.ACTION_BATTERY_CHANGED) return
@@ -91,6 +101,14 @@ class PodConnectionService : Service() {
         compass.acquire()
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, phoneReceiver, IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED)
+        scope.launch {
+            combine(ringing, prefs.settings, pod.state) { isRinging, settings, state ->
+                isRinging && settings.callAlerts && state.phase == PodPhase.CONNECTED &&
+                    ContextCompat.checkSelfPermission(this@PodConnectionService, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+            }.collect { active -> pod.setCallAlert(active) }
+        }
         scope.launch {
             val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery) { fix, heading, battery ->
                 Triple(fix, heading, battery)
@@ -190,6 +208,7 @@ class PodConnectionService : Service() {
         scope.cancel()
         CompassTracker.get(this).release()
         try { unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
+        try { unregisterReceiver(phoneReceiver) } catch (_: Exception) {}
         if (pod.state.value.phase != PodPhase.ERROR) pod.disconnect()
         stopForeground(true)
         super.onDestroy()

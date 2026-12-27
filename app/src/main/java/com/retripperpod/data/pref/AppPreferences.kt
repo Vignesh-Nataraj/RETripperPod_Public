@@ -41,6 +41,7 @@ data class RiderSettings(
     val weatherEnabled: Boolean = false,
     val rainAlerts: Boolean = false,
     val mediaEnabled: Boolean = false,
+    val callAlerts: Boolean = false,
     val podDetail: PodDetail = PodDetail.NONE,
     val podNextTurn: Boolean = true
 )
@@ -75,6 +76,7 @@ class AppPreferences private constructor(context: Context) {
         weatherEnabled = prefs.getBoolean("weather_enabled", false),
         rainAlerts = prefs.getBoolean("rain_alerts", false),
         mediaEnabled = prefs.getBoolean("media_enabled", false),
+        callAlerts = prefs.getBoolean("call_alerts", false),
         podDetail = prefs.getString("pod_detail", null)?.let(PodDetail::fromName)
             ?: if (prefs.getBoolean("show_arrival", false)) PodDetail.ARRIVAL else PodDetail.NONE,
         podNextTurn = prefs.getBoolean("pod_next_turn", true)
@@ -97,7 +99,8 @@ class AppPreferences private constructor(context: Context) {
             .putFloat("cruise_target_kmh", value.cruiseTargetKmh)
             .putString("pod_display_mode", value.podDisplayMode.name)
             .putBoolean("weather_enabled", value.weatherEnabled).putBoolean("rain_alerts", value.rainAlerts)
-            .putBoolean("media_enabled", value.mediaEnabled).putString("pod_detail", value.podDetail.name)
+            .putBoolean("media_enabled", value.mediaEnabled).putBoolean("call_alerts", value.callAlerts)
+            .putString("pod_detail", value.podDetail.name)
             .putBoolean("pod_next_turn", value.podNextTurn).apply()
         mutable.value = value
     }

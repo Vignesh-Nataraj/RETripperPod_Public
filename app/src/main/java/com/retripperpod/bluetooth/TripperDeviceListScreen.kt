@@ -139,7 +139,7 @@ fun TripperDeviceListScreen(bleManager: TripperBleManager, onSettings: () -> Uni
         }
         if (state.phase == PodPhase.CONNECTED) item { PodDisplaySettings(onSettings) }
         if (state.phase == PodPhase.CONNECTED) item { PodPreview(bleManager) }
-        if (state.phase == PodPhase.CONNECTED) item { PodTextProbe(bleManager, onSettings) }
+        if (state.phase == PodPhase.CONNECTED) item { PodGlyphPreview(bleManager) }
         item {
             when {
                 adapter == null -> Text("This phone does not support Bluetooth.")
@@ -189,47 +189,27 @@ fun TripperDeviceListScreen(bleManager: TripperBleManager, onSettings: () -> Uni
 }
 
 @Composable
-private fun PodTextProbe(manager: TripperBleManager, onSettings: () -> Unit) {
+private fun PodGlyphPreview(manager: TripperBleManager) {
     val context = LocalContext.current
     val settings by remember { AppPreferences.getInstance(context).settings }.collectAsState()
     val ride by RideRuntime.fix.collectAsState()
-    val media by com.retripperpod.extras.MediaMonitor.state.collectAsState()
-    val weather by com.retripperpod.extras.WeatherRepository.state.collectAsState()
-    var consent by remember { mutableStateOf(false) }
+    var parked by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    val freshWeather = weather?.takeIf { System.currentTimeMillis() - it.updatedAt in 0..1800000L }
-    val weatherText = freshWeather?.let {
-        val condition = when (it.code) {
-            0 -> "CLEAR"
-            1, 2, 3 -> "CLOUD"
-            45, 48 -> "FOG"
-            in 51..67, in 80..82 -> "RAIN"
-            in 71..77, 85, 86 -> "SNOW"
-            in 95..99 -> "STORM"
-            else -> "WEATHER"
-        }
-        "$condition ${kotlin.math.round(it.temperatureC).toInt()}C"
+    val allowed = parked && !ride.running && !settings.externalNavigation
+    fun send(frame: ByteArray?) {
+        message = if (frame != null && manager.sendPreview(frame)) "Preview queued. Check the pod." else "Unable to send preview."
     }
-    val allowed = consent && !ride.running && !settings.externalNavigation
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Experimental pod text test", style = MaterialTheme.typography.titleLarge)
-            Text("Tests whether the call overlay accepts up to 16 ASCII characters in its unused bytes. The pod may show only a call icon or ignore the data. Test while parked; each preview lasts 8 seconds.", style = MaterialTheme.typography.bodySmall)
+            Text("Pod symbol previews", style = MaterialTheme.typography.titleLarge)
+            Text("These previews send distinct built-in pod screens for 15 seconds. They do not send music or weather text.", style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Checkbox(consent, { consent = it })
+                Checkbox(parked, { parked = it })
                 Text("I am parked and ready to observe the pod")
             }
-            fun send(text: String) {
-                message = if (manager.sendCallProbe(text)) "Sent preview. Check the pod for an icon or text." else "Pod is not connected."
-            }
-            TextButton(onClick = { send("") }, enabled = allowed) { Text("1. Normal call icon") }
-            TextButton(onClick = { send("TRACK TEST") }, enabled = allowed) { Text("2. Test music text") }
-            TextButton(onClick = { send("RAIN 28C") }, enabled = allowed) { Text("3. Test weather text") }
-            val title = media?.takeIf { settings.mediaEnabled && it.playing }?.title
-            TextButton(onClick = { title?.let(::send) }, enabled = allowed && title != null) { Text("Send current track title") }
-            TextButton(onClick = { weatherText?.let(::send) }, enabled = allowed && settings.weatherEnabled && weatherText != null) { Text("Send latest weather") }
-            Text("Live track requires notification access and media sharing. Weather requires an enabled, recent forecast.", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onSettings) { Text("Sharing settings") }
+            TextButton(onClick = { send(PodNavigation.compassFrame(0f, settings.nightPod)) }, enabled = allowed) { Text("Compass sample · North") }
+            TextButton(onClick = { send(PodNavigation.lowBatteryFrame(settings.nightPod)) }, enabled = allowed) { Text("Low battery symbol") }
+            TextButton(onClick = { send(PodNavigation.noMobileDataFrame(settings.nightPod)) }, enabled = allowed) { Text("No mobile data symbol") }
             TextButton(onClick = { manager.clearPreview(); message = "Preview stopped." }) { Text("Stop and restore display") }
             if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
         }
@@ -255,9 +235,9 @@ private fun PodDisplaySettings(onSettings: () -> Unit) {
             Text(when (settings.podDisplayMode) {
                 PodDisplayMode.AUTO -> "Show active navigation turns, then compass when guidance is idle."
                 PodDisplayMode.COMPASS -> "Send the phone's magnetic heading to the pod. Requires a compass sensor."
-                PodDisplayMode.NAVIGATION -> "Show supported turn arrows and distances from a route or enabled Maps/Waze notifications."
-                PodDisplayMode.CLOCK -> "Stop navigation frames and let the pod show its own idle or clock screen."
-                PodDisplayMode.PHONE_BATTERY -> "Show the pod's low-battery symbol when the phone is at 20% or below. The symbol does not show a percentage."
+                PodDisplayMode.NAVIGATION -> "Show turn arrows from a route or enabled Maps/Waze notifications. Show the compass while no guidance is available."
+                PodDisplayMode.CLOCK -> "Let the pod show its native clock. After a screen was active, the pod may briefly disconnect and reconnect."
+                PodDisplayMode.PHONE_BATTERY -> "Show the low-battery symbol at 20% or below, otherwise show the compass. The symbol does not show a percentage."
             }, style = MaterialTheme.typography.bodySmall)
             Text("Route display details", style = MaterialTheme.typography.titleMedium)
             PodDetail.values().forEach { detail ->

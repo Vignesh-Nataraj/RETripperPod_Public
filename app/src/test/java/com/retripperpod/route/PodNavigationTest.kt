@@ -8,6 +8,18 @@ import org.junit.Test
 class PodNavigationTest {
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02X".format(it.toInt() and 255) }
 
+    @Test fun statusPreviewsUseDistinctScreenCommands() {
+        val frames = listOf(PodNavigation.compassFrame(0f, false)!!,
+            PodNavigation.lowBatteryFrame(false), PodNavigation.noMobileDataFrame(false))
+        assertEquals(listOf(0x41, 0x44, 0x42), frames.map { it[2].toInt() and 255 })
+        frames.forEach { frame ->
+            assertEquals(0x10, frame[0].toInt() and 255)
+            assertEquals(0x11, frame[1].toInt() and 255)
+            assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
+                ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
+        }
+    }
+
     @Test fun referenceCommandsHaveExpectedChecksums() {
         assertEquals("21010000000000000000000000000000000050A7", hex(TripperBleManager.frame(0x21, 0x01)))
         assertEquals("2100000000000000000000000000000000004045", hex(TripperBleManager.frame(0x21, 0x00)))

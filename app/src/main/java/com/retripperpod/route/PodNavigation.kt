@@ -9,8 +9,11 @@ import kotlin.math.roundToInt
 /** Tripper's 20-byte navigation frame. Only known maneuver IDs are emitted. */
 object PodNavigation {
     /** The pod's low-battery glyph. Used only for an explicitly selected phone alert. */
-    fun lowBatteryFrame(night: Boolean): ByteArray {
-        val frame = TripperBleManager.frame(0x10, 0x11, 0x44)
+    fun lowBatteryFrame(night: Boolean): ByteArray = statusFrame(0x44, night)
+    /** The pod's built-in no-mobile-data glyph. */
+    fun noMobileDataFrame(night: Boolean): ByteArray = statusFrame(0x42, night)
+    private fun statusFrame(icon: Int, night: Boolean): ByteArray {
+        val frame = TripperBleManager.frame(0x10, 0x11, icon)
         frame[6] = if (night) 1 else 0
         for (i in 7..9) frame[i] = 0xff.toByte()
         frame[10] = 0x41

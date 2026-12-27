@@ -34,8 +34,7 @@ class TripperBleManager(context: Context) {
     private var lastNavigation: ByteArray? = null
     private var desiredDisplay: ByteArray? = null
     private var previewActive = false
-    private var probeFrame: ByteArray? = null
-    private val endProbe = Runnable { clearPreview() }
+    private var displayMode: String? = null
     private val endPreview = Runnable { previewActive = false; renderDisplay() }
     private val keepalive = object : Runnable {
         override fun run() {
@@ -43,10 +42,8 @@ class TripperBleManager(context: Context) {
             // Screen packets refresh the pod watchdog. Ping at least every two
             // seconds when no screen is active.
             if (!awaitingWrite && writes.isEmpty()) {
-                val probe = probeFrame
                 val nav = lastNavigation
-                if (probe != null) enqueue(probe)
-                else if (nav != null) enqueue(nav)
+                if (nav != null) enqueue(nav)
                 else if (++idleTicks >= 2) {
                     idleTicks = 0
                     enqueue(frame(0x03))
@@ -88,11 +85,6 @@ class TripperBleManager(context: Context) {
             result[19] = crc.toByte()
             return result
         }
-        /** Experimental only: the call command has no documented text field. */
-        fun callProbeFrame(text: String): ByteArray {
-            val ascii = text.uppercase(java.util.Locale.US).filter { it in ' '..'~' }.take(16)
-            return frame(0x40, 0x05, *ascii.map { it.code }.toIntArray())
-        }
     }
 
     private fun phase(phase: PodPhase, message: String = "", retryable: Boolean = false) {
@@ -118,8 +110,7 @@ class TripperBleManager(context: Context) {
         lastNavigation = null
         desiredDisplay = null
         previewActive = false
-        probeFrame = null
-        handler.removeCallbacks(endProbe)
+        displayMode = null
         handler.removeCallbacks(endPreview)
         idleTicks = 0
         clockMode = false
@@ -357,6 +348,8 @@ class TripperBleManager(context: Context) {
 
     fun sendNavigation(bytes: ByteArray): Boolean {
         if (mutableState.value.phase != PodPhase.CONNECTED || bytes.size != 20) return false
+        val oldIcon = lastNavigation?.get(2)
+        if (oldIcon != bytes[2]) record("Pod screen icon=0x${(bytes[2].toInt() and 255).toString(16)}")
         lastNavigation = if (bytes[0] == 0x10.toByte() && bytes[2] != 0x1c.toByte()) bytes.copyOf() else null
         idleTicks = 0
         // Keep only the newest pending display frame while a GATT write is in flight.
@@ -375,6 +368,7 @@ class TripperBleManager(context: Context) {
         clockMode = enabled
         idleTicks = 0
         if (enabled) {
+            record("Stopping screen frames for native clock; pod may reconnect")
             lastNavigation = null
             val pending = writes.iterator()
             while (pending.hasNext()) {
@@ -383,8 +377,17 @@ class TripperBleManager(context: Context) {
             }
         }
     }
-    fun applyDisplay(bytes: ByteArray?) {
+    fun applyDisplay(bytes: ByteArray?, mode: String) {
+        val changed = displayMode != null && displayMode != mode
+        if (changed) record("Pod display mode=$mode")
+        displayMode = mode
         desiredDisplay = bytes?.copyOf()
+        if (changed && previewActive) {
+            handler.removeCallbacks(endPreview)
+            previewActive = false
+            lastNavigation = null
+            if (bytes == null) clockMode = false
+        }
         if (!previewActive) renderDisplay()
     }
     private fun renderDisplay() {
@@ -398,8 +401,6 @@ class TripperBleManager(context: Context) {
     }
     fun sendPreview(bytes: ByteArray): Boolean {
         if (mutableState.value.phase != PodPhase.CONNECTED || bytes.size != 20) return false
-        handler.removeCallbacks(endProbe)
-        probeFrame = null
         previewActive = true
         setClockMode(false)
         sendNavigation(bytes)
@@ -407,24 +408,8 @@ class TripperBleManager(context: Context) {
         handler.postDelayed(endPreview, 15000)
         return true
     }
-    /** Diagnostic only. The call overlay is known; interpretation of its reserved bytes is unknown. */
-    fun sendCallProbe(text: String): Boolean {
-        if (mutableState.value.phase != PodPhase.CONNECTED) return false
-        handler.removeCallbacks(endPreview)
-        handler.removeCallbacks(endProbe)
-        val bytes = callProbeFrame(text)
-        previewActive = true
-        lastNavigation = null
-        probeFrame = bytes
-        record("Diagnostic call overlay sent")
-        enqueue(bytes)
-        handler.postDelayed(endProbe, 8000)
-        return true
-    }
     fun clearPreview() {
         handler.removeCallbacks(endPreview)
-        handler.removeCallbacks(endProbe)
-        probeFrame = null
         previewActive = false
         // Force restoration even if the preview used the same mode as the desired display.
         lastNavigation = null

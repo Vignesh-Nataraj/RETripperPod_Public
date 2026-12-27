@@ -64,11 +64,11 @@ class PodConnectionService : Service() {
         }
     }
 
-    private fun scheduleRetry() {
+    private fun scheduleRetry(watchdogDrop: Boolean) {
         val address = podAddress ?: return
         if (retryJob?.isActive == true) return
         if (retryCount >= 6) { stopSelf(); return }
-        val seconds = minOf(30L, 2L shl retryCount)
+        val seconds = if (watchdogDrop && retryCount == 0) 1L else minOf(30L, 2L shl retryCount)
         retryCount++
         pod.waitingToReconnect(seconds)
         retryJob = scope.launch {
@@ -122,16 +122,19 @@ class PodConnectionService : Service() {
                 } else null
                 val navigation = externalFrame ?: routeFrame
                 val compassFrame = heading?.let { PodNavigation.compassFrame(it, settings.nightPod) }
-                if (connection.phase != PodPhase.CONNECTED) null
+                val display = if (connection.phase != PodPhase.CONNECTED) null
                 else when (settings.podDisplayMode) {
                     PodDisplayMode.AUTO -> navigation ?: compassFrame
                     PodDisplayMode.COMPASS -> compassFrame
-                    PodDisplayMode.NAVIGATION -> navigation
+                    // Keep a valid screen alive while guidance is unavailable.
+                    // Stopping screen frames can trip the pod's watchdog.
+                    PodDisplayMode.NAVIGATION -> navigation ?: compassFrame
                     PodDisplayMode.CLOCK -> null
                     PodDisplayMode.PHONE_BATTERY -> if (battery != null && battery <= 20)
-                        PodNavigation.lowBatteryFrame(settings.nightPod) else null
+                        PodNavigation.lowBatteryFrame(settings.nightPod) else compassFrame
                 }
-            }.collect { frame -> pod.applyDisplay(frame) }
+                settings.podDisplayMode.name to display
+            }.collect { (mode, frame) -> pod.applyDisplay(frame, mode) }
         }
         scope.launch {
             pod.state.collect {
@@ -143,7 +146,7 @@ class PodConnectionService : Service() {
                     stableJob = null
                 }
                 if (connectionStarted && it.phase == PodPhase.ERROR) {
-                    if (it.retryable) scheduleRetry() else stopSelf()
+                    if (it.retryable) scheduleRetry(it.message.contains("status 19")) else stopSelf()
                 }
             }
         }

@@ -34,3 +34,5 @@ Use JDK 17 and Android SDK 34. Open this repository in Android Studio, or run `.
 Protocol background is available in the [community research](https://github.com/jnsdias/wazetripper/blob/main/docs/PROTOCOL.md).
 
 The [community protocol notes](https://github.com/jnsdias/wazetripper/blob/main/docs/PROTOCOL.md) describe fixed screen fields. The media-time experiment uses a generic maneuver symbol and is intended for a parked test. It cannot display track titles.
+
+For troubleshooting, Bluetooth diagnostics now log the selected display source (navigation, media-time, compass, battery or clock). Media time holds the last usable playback state for four seconds across transient gaps. Name rendering remains unavailable.

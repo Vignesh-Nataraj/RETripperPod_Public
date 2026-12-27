@@ -28,6 +28,7 @@ import com.retripperpod.ui.MainActivity
 import com.retripperpod.util.RideRuntime
 import com.retripperpod.util.CompassTracker
 import com.retripperpod.extras.MediaMonitor
+import com.retripperpod.extras.MediaScreenStabilizer
 import android.os.SystemClock
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
@@ -112,6 +113,7 @@ class PodConnectionService : Service() {
             }.collect { active -> pod.setCallAlert(active) }
         }
         scope.launch {
+            val mediaScreen = MediaScreenStabilizer()
             val sensors = combine(RideRuntime.fix, compass.heading, phoneBattery, MediaMonitor.state) { fix, heading, battery, media ->
                 Triple(fix, heading, battery) to media
             }
@@ -143,24 +145,26 @@ class PodConnectionService : Service() {
                 } else null
                 val navigation = externalFrame ?: routeFrame
                 val compassFrame = heading?.let { PodNavigation.compassFrame(it, settings.nightPod) }
-                val mediaFrame = if (settings.mediaEnabled && media?.playing == true)
-                    media.remainingMs(SystemClock.elapsedRealtime())?.let { PodNavigation.mediaTimeFrame(it, settings.nightPod) }
-                else null
-                val display = if (connection.phase != PodPhase.CONNECTED) null
+                val mediaRemaining = if (settings.podDisplayMode == PodDisplayMode.MEDIA && settings.mediaEnabled)
+                    mediaScreen.remainingMs(media, SystemClock.elapsedRealtime())
+                else { mediaScreen.reset(); null }
+                val mediaFrame = mediaRemaining?.let { PodNavigation.mediaTimeFrame(it, settings.nightPod) }
+                val selection: Pair<String, ByteArray?> = if (connection.phase != PodPhase.CONNECTED) "disconnected" to null
                 else when (settings.podDisplayMode) {
-                    PodDisplayMode.AUTO -> navigation ?: compassFrame
-                    PodDisplayMode.COMPASS -> compassFrame
-                    // Keep a valid screen alive while guidance is unavailable.
-                    // Stopping screen frames can trip the pod's watchdog.
-                    PodDisplayMode.NAVIGATION -> navigation ?: compassFrame
-                    PodDisplayMode.CLOCK -> null
+                    PodDisplayMode.AUTO -> if (navigation != null) "navigation" to navigation else "compass" to compassFrame
+                    PodDisplayMode.COMPASS -> "compass" to compassFrame
+                    PodDisplayMode.NAVIGATION -> if (navigation != null) "navigation" to navigation else "compass" to compassFrame
+                    PodDisplayMode.CLOCK -> "clock" to null
                     PodDisplayMode.PHONE_BATTERY -> if (battery != null && battery <= 20)
-                        PodNavigation.lowBatteryFrame(settings.nightPod) else compassFrame
-                    // Active guidance takes priority over the experimental numeric media screen.
-                    PodDisplayMode.MEDIA -> navigation ?: mediaFrame ?: compassFrame
+                        "battery" to PodNavigation.lowBatteryFrame(settings.nightPod) else "compass" to compassFrame
+                    PodDisplayMode.MEDIA -> when {
+                        navigation != null -> "navigation" to navigation
+                        mediaFrame != null -> "media-time" to mediaFrame
+                        else -> "compass" to compassFrame
+                    }
                 }
-                settings.podDisplayMode.name to display
-            }.collect { (mode, frame) -> pod.applyDisplay(frame, mode) }
+                Triple(settings.podDisplayMode.name, selection.first, selection.second)
+            }.collect { (mode, source, frame) -> pod.applyDisplay(frame, mode, source) }
         }
         scope.launch {
             pod.state.collect {

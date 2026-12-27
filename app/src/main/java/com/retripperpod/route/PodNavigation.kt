@@ -71,7 +71,7 @@ object PodNavigation {
     /** Experimental media time using the pod's numeric time-remaining field.
      * The pod renders a generic maneuver symbol; this cannot encode a title. */
     fun mediaTimeFrame(remainingMs: Long, night: Boolean): ByteArray? {
-        if (remainingMs <= 0 || remainingMs > 99L * 60 * 60 * 1000) return null
+        if (remainingMs < 0 || remainingMs > 99L * 60 * 60 * 1000) return null
         val minutes = ((remainingMs + 59999) / 60000).toInt()
         val frame = TripperBleManager.frame(0x10, 0x11, 0x3c)
         frame[5] = 4

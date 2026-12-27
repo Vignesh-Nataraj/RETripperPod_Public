@@ -35,6 +35,7 @@ class TripperBleManager(context: Context) {
     private var desiredDisplay: ByteArray? = null
     private var previewActive = false
     private var displayMode: String? = null
+    private var displaySource: String? = null
     private val endPreview = Runnable { previewActive = false; renderDisplay() }
     private val keepalive = object : Runnable {
         override fun run() {
@@ -115,6 +116,7 @@ class TripperBleManager(context: Context) {
         desiredDisplay = null
         previewActive = false
         displayMode = null
+        displaySource = null
         handler.removeCallbacks(endPreview)
         idleTicks = 0
         clockMode = false
@@ -383,7 +385,11 @@ class TripperBleManager(context: Context) {
             }
         }
     }
-    fun applyDisplay(bytes: ByteArray?, mode: String) {
+    fun applyDisplay(bytes: ByteArray?, mode: String, source: String) {
+        if (displaySource != source) {
+            record("Pod display source=$source")
+            displaySource = source
+        }
         val changed = displayMode != null && displayMode != mode
         if (changed) record("Pod display mode=$mode")
         displayMode = mode

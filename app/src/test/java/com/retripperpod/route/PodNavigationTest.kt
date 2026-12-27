@@ -49,7 +49,7 @@ class PodNavigationTest {
         assertEquals(0, frame[13].toInt() and 255)
         assertEquals(TripperBleManager.crc16(frame.copyOfRange(0, 18)),
             ((frame[18].toInt() and 255) shl 8) or (frame[19].toInt() and 255))
-        assertNull(PodNavigation.mediaTimeFrame(0, false))
+        assertEquals(0, PodNavigation.mediaTimeFrame(0, false)!![12].toInt())
         assertNull(PodNavigation.mediaTimeFrame(Long.MAX_VALUE, false))
     }
 
